@@ -30,6 +30,6 @@ Before launching into the four protocols outlined above, users should take time 
 ### Full protocol
 
 All steps, parameters, and troubleshooting notes are described in the published protocol.
-If you use this protocol for your analysis, please cite it using the following [doi: xxxxxxx](https://www.biorxiv.org/content/10.1101/2024.11.12.623179v1)
+If you use this protocol for your analysis, please cite it using the following [doi: 10.21769/BioProtoc.5577](10.21769/BioProtoc.5577)
 
 
