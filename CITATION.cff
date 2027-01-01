@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "If you use this workflow, please cite the published protocol."
+title: "Emu microbiome HPC workflow"
+type: software
+authors:
+  - family-names: Dias
+    given-names: Henrique M.
+repository-code: "https://github.com/henrimdias/emu-microbiome-HPC"
+preferred-citation:
+  type: article
+  title: "Reproducible Emu-Based Workflow for High-Fidelity Soil and Plant Microbiome Profiling on HPC Clusters"
+  authors:
+    - family-names: Dias
+      given-names: Henrique M.
+    - family-names: Jain
+      given-names: Riya
+    - family-names: Santos
+      given-names: Vinicius A.
+    - family-names: Gonzalez-Hernandez
+      given-names: Jose L.
+    - family-names: Solanki
+      given-names: Shyam
+    - family-names: Menendez
+      given-names: Hector M.
+      name-suffix: III
+    - family-names: Graham
+      given-names: Christopher
+  journal: Bio-protocol
+  volume: 16
+  issue: 2
+  year: 2026
+  doi: "10.21769/BioProtoc.5577"

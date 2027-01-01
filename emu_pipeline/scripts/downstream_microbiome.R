@@ -75,7 +75,7 @@ metadata_path   <- "metadata.tsv"
 raw_counts_path <- "raw_counts.tsv"
 
 # Path to relative abundance table
-rel_abund_path  <- "rela_counts.tsv"
+rel_abund_path  <- "relative_abundance.tsv"
 
 # Column name in metadata containing sample IDs
 sample_id_col   <- "SampleID"
@@ -95,6 +95,19 @@ raref_steps     <- 100
 
 # Output directory for all plots and tables
 EXPORT_DIR <- "downstream_microbiome_output"
+# Optional CLI: Rscript downstream_microbiome.R RUN_DIR [GROUP_COLUMN]
+# This sets paths without editing source; the following statistical choices
+# remain user-controlled and must match the experimental design.
+cli_args <- commandArgs(trailingOnly = TRUE)
+if (length(cli_args) > 0) {
+  run_dir <- normalizePath(cli_args[1], mustWork = TRUE)
+  if (!file.exists(file.path(run_dir, "COMPLETED"))) stop("Run is not marked complete.")
+  metadata_path <- file.path(run_dir, "metadata.tsv")
+  raw_counts_path <- file.path(run_dir, "tables", "raw_counts.tsv")
+  rel_abund_path <- file.path(run_dir, "tables", "relative_abundance.tsv")
+  EXPORT_DIR <- file.path(run_dir, "downstream_analysis")
+  if (length(cli_args) >= 2) group_col <- cli_args[2]
+}
 dir.create(EXPORT_DIR, showWarnings = FALSE, recursive = TRUE)
 
 # Optional: preprocessing for alpha diversity (filters / rarefaction on raw counts)
@@ -302,10 +315,12 @@ pairwise_permanova <- function(dist_obj, grouping, permutations = 999) {
 meta <- smart_read(metadata_path) %>% as.data.frame()
 stopifnot(sample_id_col %in% colnames(meta))
 meta[[sample_id_col]] <- as.character(meta[[sample_id_col]])
+# Controls are retained in pipeline/QC outputs, but not biological comparisons.
+if ("SampleType" %in% colnames(meta)) meta <- meta[meta$SampleType == "biological", , drop = FALSE]
+if (nrow(meta) < 2) stop("At least two biological samples are required.")
 
 if (!group_col %in% colnames(meta)) {
-  meta[[group_col]] <- "All"
-  message("`", group_col, "` not found in metadata; using a single group 'All'.")
+  stop("Grouping column not found in metadata: ", group_col)
 }
 sample_ids <- unique(meta[[sample_id_col]])
 

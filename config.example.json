@@ -1,0 +1,58 @@
+{
+  "project_root": ".",
+  "metadata": "metadata.tsv",
+  "raw_data": "data/raw",
+  "output_root": "runs",
+  "conda": {
+    "executable": "conda",
+    "nanotools_env": "nanotools_env",
+    "kraken_env": "preemu_env",
+    "emu_env": "emu_env"
+  },
+  "slurm": {
+    "partition": "",
+    "account": "",
+    "qos": "",
+    "mail_user": "",
+    "max_parallel": 8,
+    "qc": {"cpus": 4, "mem": "16G", "time": "08:00:00"},
+    "kraken": {"cpus": 8, "mem": "32G", "time": "12:00:00"},
+    "emu": {"cpus": 4, "mem": "32G", "time": "2-00:00:00"},
+    "summary": {"cpus": 2, "mem": "8G", "time": "02:00:00"},
+    "db_build": {"cpus": 8, "mem": "32G", "time": "2-00:00:00"}
+  },
+  "kraken_build": {
+    "reference_dir": "databases/organelle_refs",
+    "plastid_url": "https://ftp.ncbi.nlm.nih.gov/genomes/refseq/plastid/plastid.3.1.genomic.fna.gz",
+    "mitochondrion_url": "https://ftp.ncbi.nlm.nih.gov/genomes/refseq/mitochondrion/mitochondrion.1.1.genomic.fna.gz",
+    "download_taxonomy_use_ftp": true
+  },
+  "markers": {
+    "16S": {
+      "min_length": 1000, "max_length": 1850, "min_qscore": 12,
+      "kraken_enabled": true,
+      "kraken_db": "databases/kraken_organelle",
+      "kraken_db_id": "NCBI RefSeq plastid 3.1 and mitochondrion 1.1; record build date",
+      "kraken_confidence": 0.60,
+      "emu_enabled": true,
+      "emu_db": "databases/emu_16S",
+      "emu_db_id": "Emu default 16S database; replace with exact release/source",
+      "emu_version": "3.5.1",
+      "keep_read_assignments": true,
+      "count_denominator": "mapped_classified"
+    },
+    "ITS": {
+      "min_length": 500, "max_length": 1500, "min_qscore": 12,
+      "kraken_enabled": false,
+      "kraken_db": "databases/kraken_organelle",
+      "kraken_db_id": "NCBI RefSeq plastid 3.1 and mitochondrion 1.1; record build date",
+      "kraken_confidence": 0.60,
+      "emu_enabled": true,
+      "emu_db": "databases/emu_ITS",
+      "emu_db_id": "Emu-formatted fungal ITS database; replace with exact release/source",
+      "emu_version": "3.5.1",
+      "keep_read_assignments": true,
+      "count_denominator": "mapped_classified"
+    }
+  }
+}
