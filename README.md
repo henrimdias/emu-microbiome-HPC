@@ -60,7 +60,7 @@ The primary tool versions in the YAMLs are NanoPlot 1.44.1, NanoFilt 2.8.0, Nano
 
 ### 3. Edit one configuration file
 
-Edit **`config.json`**; do not edit individual SLURM or Python scripts. Project paths are relative to `project_root`, or can be absolute. The default `project_root: "."` resolves to the directory containing the config file, so cloning into a different directory does not require path changes. For an external data workspace, set `project_root` to its absolute path once. The software code is located relative to the launcher regardless of the data location.
+Edit **`config.json`**; do not edit individual SLURM or Python scripts. The [annotated configuration template](config.example.json) contains `_notes` fields that identify required actions, optional values and defaults you can keep. They are valid JSON properties used only as documentation; standard JSON does not support `//` or `#` comments. Keep all actual configuration keys in place, even when leaving optional values empty. Existing working `config.json` files do not need to be replaced to use this revision. Project paths are relative to `project_root`, or can be absolute. The default `project_root: "."` resolves to the directory containing the config file, so cloning into a different directory does not require path changes. For an external data workspace, set `project_root` to its absolute path once. The software code is located relative to the launcher regardless of the data location.
 
 | Section | What to configure |
 |---|---|

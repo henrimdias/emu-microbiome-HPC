@@ -1,15 +1,32 @@
 {
+  "_notes": [
+    "START HERE: edit config.json, not the individual scripts.",
+    "REQUIRED ACTION: prepare metadata.tsv and the selected marker's FASTQ files and databases.",
+    "REQUIRED IF NEEDED: configure SLURM partition/account/QoS and environment names for your HPC.",
+    "KEEP DEFAULT PATHS if using the supplied project layout; paths are relative to project_root.",
+    "A dot (.) means the directory containing this configuration. Absolute paths are also supported.",
+    "Fields named _notes or beginning with _notes_ are guidance only. Keep all actual configuration keys."
+  ],
+
   "project_root": ".",
   "metadata": "metadata.tsv",
   "raw_data": "data/raw",
   "output_root": "runs",
+
   "conda": {
+    "_notes": "KEEP DEFAULTS if you installed the supplied environments. Otherwise set the Conda executable and exact existing environment names.",
     "executable": "conda",
     "nanotools_env": "nanotools_env",
     "kraken_env": "preemu_env",
     "emu_env": "emu_env"
   },
+
   "slurm": {
+    "_notes": [
+      "REQUIRED IF NO DEFAULT PARTITION: set partition to an available HPC partition (run sinfo -s).",
+      "OPTIONAL VALUES: leave account and qos empty if your HPC supplies defaults; fill only when required. mail_user is optional.",
+      "CHECK LIMITS: adjust CPUs, memory, time and max_parallel only as needed for your cluster and samples."
+    ],
     "partition": "",
     "account": "",
     "qos": "",
@@ -21,19 +38,34 @@
     "summary": {"cpus": 2, "mem": "8G", "time": "02:00:00"},
     "db_build": {"cpus": 8, "mem": "32G", "time": "2-00:00:00"}
   },
+
   "kraken_build": {
+    "_notes": "ONLY FOR A NEW KRAKEN2 ORGANELLE DATABASE: keep these defaults for the supplied RefSeq sources, or specify your verified sources. Skip building if an appropriate database already exists or Kraken2 is disabled.",
     "reference_dir": "databases/organelle_refs",
     "plastid_url": "https://ftp.ncbi.nlm.nih.gov/genomes/refseq/plastid/plastid.3.1.genomic.fna.gz",
     "mitochondrion_url": "https://ftp.ncbi.nlm.nih.gov/genomes/refseq/mitochondrion/mitochondrion.1.1.genomic.fna.gz",
     "download_taxonomy_use_ftp": true
   },
+
+  "_notes_markers": "MARKER PROFILES: select 16S or ITS at launch. Both use Emu by default; settings may be adjusted separately. Database paths and identifiers must correspond to each selected marker.",
+
   "markers": {
     "16S": {
-      "min_length": 1000, "max_length": 1850, "min_qscore": 12,
+      "_notes": [
+        "QC DEFAULTS: Q >= 12 and 1000-1850 bp; change only if scientifically justified.",
+        "OPTIONAL STAGE: Kraken2 organelle depletion is on by default; set kraken_enabled to false if not needed.",
+        "REQUIRED WHEN ENABLED: verify the organelle-only Kraken2 DB and the compatible 16S Emu DB; record their exact sources/releases in the DB IDs.",
+        "KEEP DEFAULTS unless intentionally changing Emu version, read-assignment retention or the count denominator."
+      ],
+      "min_length": 1000,
+      "max_length": 1850,
+      "min_qscore": 12,
+
       "kraken_enabled": true,
       "kraken_db": "databases/kraken_organelle",
       "kraken_db_id": "NCBI RefSeq plastid 3.1 and mitochondrion 1.1; record build date",
       "kraken_confidence": 0.60,
+
       "emu_enabled": true,
       "emu_db": "databases/emu_16S",
       "emu_db_id": "Emu default 16S database; replace with exact release/source",
@@ -42,11 +74,21 @@
       "count_denominator": "mapped_classified"
     },
     "ITS": {
-      "min_length": 500, "max_length": 1500, "min_qscore": 12,
+      "_notes": [
+        "QC DEFAULTS: Q >= 12 and 500-1500 bp; confirm the length range for your ITS primers and samples.",
+        "OPTIONAL STAGE: Kraken2 is off by default; no organelle DB is needed unless enabled.",
+        "REQUIRED WHEN EMU IS ENABLED: use a compatible fungal ITS Emu database, not the 16S database, and record its exact source/release.",
+        "KEEP DEFAULTS unless intentionally changing Emu version, read-assignment retention or the count denominator."
+      ],
+      "min_length": 500,
+      "max_length": 1500,
+      "min_qscore": 12,
+
       "kraken_enabled": false,
       "kraken_db": "databases/kraken_organelle",
       "kraken_db_id": "NCBI RefSeq plastid 3.1 and mitochondrion 1.1; record build date",
       "kraken_confidence": 0.60,
+
       "emu_enabled": true,
       "emu_db": "databases/emu_ITS",
       "emu_db_id": "Emu-formatted fungal ITS database; replace with exact release/source",
