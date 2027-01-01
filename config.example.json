@@ -54,7 +54,7 @@
       "_notes": [
         "QC DEFAULTS: Q >= 12 and 1000-1850 bp; change only if scientifically justified.",
         "OPTIONAL STAGE: Kraken2 organelle depletion is on by default; set kraken_enabled to false if not needed.",
-        "REQUIRED WHEN ENABLED: verify the organelle-only Kraken2 DB and the compatible 16S Emu DB; record their exact sources/releases in the DB IDs.",
+        "REQUIRED WHEN ENABLED: verify the organelle-only Kraken2 DB and the compatible 16S Emu DB; record their exact releases, release dates, URLs and citations in the DB fields.",
         "KEEP DEFAULTS unless intentionally changing Emu version, read-assignment retention or the count denominator."
       ],
       "min_length": 1000,
@@ -64,11 +64,17 @@
       "kraken_enabled": true,
       "kraken_db": "databases/kraken_organelle",
       "kraken_db_id": "NCBI RefSeq plastid 3.1 and mitochondrion 1.1; record build date",
+      "kraken_db_release_date": "",
+      "kraken_db_source": "",
+      "kraken_db_citation": "",
       "kraken_confidence": 0.60,
 
       "emu_enabled": true,
       "emu_db": "databases/emu_16S",
       "emu_db_id": "Emu default 16S database; replace with exact release/source",
+      "emu_db_release_date": "",
+      "emu_db_source": "",
+      "emu_db_citation": "",
       "emu_version": "3.5.1",
       "keep_read_assignments": true,
       "count_denominator": "mapped_classified"
@@ -77,7 +83,7 @@
       "_notes": [
         "QC DEFAULTS: Q >= 12 and 500-1500 bp; confirm the length range for your ITS primers and samples.",
         "OPTIONAL STAGE: Kraken2 is off by default; no organelle DB is needed unless enabled.",
-        "REQUIRED WHEN EMU IS ENABLED: use a compatible fungal ITS Emu database, not the 16S database, and record its exact source/release.",
+        "REQUIRED WHEN EMU IS ENABLED: use a compatible fungal ITS Emu database, not the 16S database, and record its exact release, release date, URL and citation in the DB fields.",
         "KEEP DEFAULTS unless intentionally changing Emu version, read-assignment retention or the count denominator."
       ],
       "min_length": 500,
@@ -87,11 +93,17 @@
       "kraken_enabled": false,
       "kraken_db": "databases/kraken_organelle",
       "kraken_db_id": "NCBI RefSeq plastid 3.1 and mitochondrion 1.1; record build date",
+      "kraken_db_release_date": "",
+      "kraken_db_source": "",
+      "kraken_db_citation": "",
       "kraken_confidence": 0.60,
 
       "emu_enabled": true,
       "emu_db": "databases/emu_ITS",
       "emu_db_id": "Emu-formatted fungal ITS database; replace with exact release/source",
+      "emu_db_release_date": "",
+      "emu_db_source": "",
+      "emu_db_citation": "",
       "emu_version": "3.5.1",
       "keep_read_assignments": true,
       "count_denominator": "mapped_classified"

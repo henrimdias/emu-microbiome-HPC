@@ -187,6 +187,7 @@ def emu(m, s, cpus):
     v = version(m, "emu_env", "emu", "--version")
     if not re.search(r"(?<![\d.])" + re.escape(p["emu_version"]) + r"(?![\d.])", v):
         raise ValueError(f"Emu version mismatch: expected {p['emu_version']}, got {v}")
+    minimap2_version = version(m, "emu_env", "minimap2", "--version")
     mapped = unmapped = uncertain = filtered_mapped = 0
     status = "empty_input"
     if n:
@@ -223,7 +224,7 @@ def emu(m, s, cpus):
         "emu_input_reads": n, "unmapped_reads": unmapped, "mapped_reads": mapped,
         "filtered_mapped_reads": filtered_mapped, "unclassified_mapped_reads": uncertain,
         "classified_mapped_reads": mapped - uncertain,
-        "emu_status": status, "emu_version": v
+        "emu_status": status, "emu_version": v, "minimap2_version": minimap2_version
     })
 
 
@@ -283,6 +284,8 @@ def main():
             command(conda_command(m, "nanotools_env", "python", Path(__file__).with_name("plot_qc.py"),
                                   Path(m["run_dir"]) / "tables"))
         if stage == "summary":
+            command(conda_command(m, "nanotools_env", "python", Path(__file__).with_name("report_run.py"),
+                                  Path(m["run_dir"])))
             (Path(m["run_dir"]) / "COMPLETED").write_text("All requested stages completed successfully.\n")
     elif stage == "db_build":
         build_db(m, cpus)

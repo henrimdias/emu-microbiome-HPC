@@ -8,7 +8,7 @@ SPECIAL_TAXA = {"unmapped", "mapped_unclassified", "mapped_filtered", "filtered_
 METRICS = ["mean_length", "mean_qscore", "median_length", "median_qscore", "n50", "sd_length", "total_bases", "q10_count", "q10_pct"]
 COUNT_COLS = ["emu_input_reads", "unmapped_reads", "mapped_reads",
               "filtered_mapped_reads", "unclassified_mapped_reads", "classified_mapped_reads",
-              "emu_status", "emu_version"]
+              "emu_status", "emu_version", "minimap2_version"]
 
 
 def pct(n, d):

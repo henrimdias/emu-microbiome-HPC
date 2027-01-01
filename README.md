@@ -207,6 +207,7 @@ emu-microbiome-HPC/
     ├── emu/                       # full Emu results and logs per sample
     ├── metrics/                   # per-sample intermediate JSON summaries
     ├── tables/                    # consolidated outputs
+    ├── report/                    # final run report and depth sensitivity
     └── COMPLETED                  # only after successful final aggregation
 ```
 
@@ -239,6 +240,37 @@ sum(integer_counts) = denominator_reads
 To reproduce the *mapped-read* convention described in the original workflow, set `count_denominator` to `mapped`. This allocates all mapped reads proportionally to the classified taxa, including uncertainty. It should be reported explicitly; if no classified taxa exist for a sample with mapped reads, this mode fails rather than inventing a profile. Native Emu estimates are unchanged in either mode.
 
 A full Emu profile (not a thresholded output) must sum to 1 for a nonzero classified library. The script validates read conservation across stages; it does not rescale a partial or thresholded taxonomic profile. Empty or successfully identified wholly unmapped libraries remain in metadata and count tables as zero columns with explicit status. Unexplained tool failures are never treated as zero reads.
+
+## Final run report
+
+The final job automatically writes a self-contained summary under `report/` for each marker/run, before marking the run complete.
+
+| File | Contents |
+|---|---|
+| `RUN_SUMMARY.md` | Sample totals, QC settings, sequencing statistics, recorded software and database versions, citation checklist, and depth sensitivity results. |
+| `read_counts_by_sample.tsv` | All stage read counts, including total reads without a taxon assignment. |
+| `run_statistics.tsv` | Number of available samples, total, mean, sample SD, minimum, Q25, median, Q75 and maximum for each count metric (all libraries and biological samples separately). |
+| `software_versions.tsv` | NanoPlot, NanoFilt, Kraken2, Emu and Minimap2 versions reported during execution, plus report Python/matplotlib versions; inconsistent versions are flagged. |
+| `database_versions.tsv` | Database identity/source, declared release date, local build date if available, and citation information. |
+| `citations.tsv` | Citations for the workflow and enabled tools, plus database-specific citation fields. |
+| `rarefaction.pdf` | Expected observed taxon richness curves and Q25/Q50/Q75 sequencing-depth scenarios. |
+| `rarefaction_cutoffs.tsv` | Threshold in classified reads and counts of biological samples included/excluded at each cutoff. |
+| `rarefaction_membership.tsv` | Sample IDs, cutoff eligibility and reason (including controls not assessed). |
+| `rarefaction_curves.tsv` | Curve coordinates, for reproducible plotting. |
+
+In each marker profile, set the existing `emu_db_id` and `kraken_db_id` to the actual release identifiers and optionally fill `*_db_release_date`, `*_db_source`, and `*_db_citation` for the databases used. Unknown information is left blank (NA in the report); a local build timestamp is not a reference release date. Never identify an unverified database from its folder name. The run snapshots the declared metadata and available build provenance. Older config files without the new optional fields still work.
+
+Reads without a taxon assignment are reported as Emu input minus classified mapped reads; unmapped, Emu-filtered and unclassified mapped categories are also recorded separately. Kraken2-specific counts remain NA if the stage was bypassed.
+
+**Rarefaction is exploratory, not automatic filtering.** Expected observed richness is computed without replacement using analytically evaluated hypergeometric probabilities from integer reconstructions of Emu's classified-read abundances, regardless of the abundance-table denominator mode. These are model-based estimates, not observed read-level assignments. Q25, Q50 and Q75 are linear quantiles (rounded up) of positive classified depths among biological samples. Biological libraries with zero assigned reads fail every cutoff, and controls/other nonbiological libraries are not assessed against the biological cutoffs. Tied thresholds are retained; membership is reported without removing any sample from the original tables. Emu-disabled/QC-only runs generate the final summary without taxonomy rarefaction. Inspect depth coverage and experimental-design balance before choosing a threshold; the quartiles are sensitivity scenarios, not universal quality standards.
+
+For an already-finished run with compatible QC/abundance tables, generate the new report without rerunning classification (substitute the actual run path and environment name):
+
+```bash
+conda run -n nanotools_env python emu_pipeline/scripts/report_run.py runs/16S/experiment_01
+```
+
+This reads the frozen manifest and database provenance of that run; unknown release information cannot be inferred retrospectively. Reports may be regenerated in place without modifying the original output tables.
 
 ## Optional downstream analyses
 

@@ -86,7 +86,7 @@ def read_metadata(config):
                        "organelle_removed_pct", "kraken_version", "emu_input_reads",
                        "unmapped_reads", "mapped_reads", "filtered_mapped_reads",
                        "unclassified_mapped_reads", "classified_mapped_reads", "emu_status",
-                       "emu_version", "mapped_pct_of_emu_input", "classified_pct_of_mapped"}
+                       "emu_version", "minimap2_version", "mapped_pct_of_emu_input", "classified_pct_of_mapped"}
         reserved_qc |= {stage + "_" + metric for stage in ("raw", "filtered")
                         for metric in ("mean_length", "mean_qscore", "median_length",
                                        "median_qscore", "n50", "sd_length", "total_bases", "q10_count", "q10_pct")}

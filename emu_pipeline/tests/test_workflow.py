@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "emu_pipeline/scripts"))
 from common import read_metadata, load_config
 from tables import largest_remainder
 from worker import parse_emu_log
+from report_run import expected_richness, quantile, rarefaction
 
 def tsv(path):
     with path.open() as f:
@@ -107,10 +108,34 @@ class WorkflowTest(unittest.TestCase):
         counts = tsv(r/"tables/raw_counts.tsv")
         self.assertEqual([int(x["Soil-A"]) for x in counts], [2,1])
         self.assertEqual(sum(int(x["blank"]) for x in counts), 0)
+        report = r/"report"
+        self.assertTrue((report/"RUN_SUMMARY.md").is_file())
+        self.assertTrue((report/"rarefaction.pdf").is_file())
+        stats = {x["metric"]: x for x in tsv(report/"run_statistics.tsv") if x["scope"] == "all"}
+        self.assertEqual(stats["raw_reads"]["total"], "9")
+        self.assertEqual(stats["organelle_removed_reads"]["total"], "1")
+        self.assertEqual(stats["no_taxon_assigned_reads"]["total"], "3")
+        self.assertEqual(stats["unclassified_mapped_reads"]["total"], "1")
+        cuts = tsv(report/"rarefaction_cutoffs.tsv")
+        self.assertEqual([x["depth_reads"] for x in cuts], ["3"]*3)
+        self.assertEqual([x["n_included"] for x in cuts], ["1"]*3)
+        self.assertEqual([x["n_excluded"] for x in cuts], ["1"]*3)
+        self.assertEqual([x["n_nonbiological_not_assessed"] for x in cuts], ["1"]*3)
+        members = tsv(report/"rarefaction_membership.tsv")
+        self.assertEqual({x["reason"] for x in members if x["SampleID"] == "blank"},
+                         {"nonbiological_not_assessed"})
+        curves = tsv(report/"rarefaction_curves.tsv")
+        self.assertEqual(float(curves[-1]["expected_richness"]), 2.0)
+        versions = tsv(report/"software_versions.tsv")
+        self.assertIn("emu v3.5.1", {x["version"] for x in versions})
+        self.assertIn("minimap2 test-double", {x["version"] for x in versions})
 
     def test_full_its_uses_own_db_and_bypasses_kraken(self):
         import shutil
         shutil.rmtree(self.root / "databases/kraken_organelle")
+        self.cfg["markers"]["ITS"].update(emu_db_release_date="2026-08-01",
+            emu_db_source="synthetic reference", emu_db_citation="synthetic citation")
+        self.config.write_text(json.dumps(self.cfg))
         dry = self.launch("ITS", "--dry-run")
         self.assertIn("Q ≥ 12", dry.stdout)
         self.assertNotIn("--job-name=emu_kraken ", dry.stdout)
@@ -127,6 +152,14 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual({x["tax_id"] for x in tsv(r/"tables/relative_abundance.tsv")}, {"101","102"})
         self.assertEqual(sum(int(x["Soil-A"]) for x in tsv(r/"tables/raw_counts.tsv")), 2)
         self.assertTrue((r/"COMPLETED").is_file())
+        stats = {x["metric"]: x for x in tsv(r/"report/run_statistics.tsv") if x["scope"] == "all"}
+        self.assertEqual(stats["organelle_removed_reads"]["total"], "")
+        self.assertEqual(stats["organelle_depleted_reads"]["n_available"], "0")
+        dbs = {x["tool"]: x for x in tsv(r/"report/database_versions.tsv")}
+        self.assertEqual(dbs["kraken"]["enabled"], "False")
+        self.assertEqual(dbs["emu"]["release_date"], "2026-08-01")
+        self.assertEqual(dbs["emu"]["source"], "synthetic reference")
+        self.assertEqual(dbs["emu"]["citation"], "synthetic citation")
 
     def test_16s_kraken_optional(self):
         import shutil
@@ -147,6 +180,44 @@ class WorkflowTest(unittest.TestCase):
         r = self.stages("16S", 3, ["qc","kraken","qc_summary","emu","summary"])
         counts = tsv(r/"tables/raw_counts.tsv")
         self.assertEqual(sum(int(x["Soil-A"]) for x in counts), 4)
+        self.assertEqual(tsv(r/"report/rarefaction_cutoffs.tsv")[0]["depth_reads"], "3")
+
+    def test_qc_only_report(self):
+        self.cfg["markers"]["16S"]["emu_enabled"] = False
+        self.config.write_text(json.dumps(self.cfg))
+        r = self.stages("16S", 3, ["qc","kraken","summary"])
+        self.assertTrue((r/"report/RUN_SUMMARY.md").is_file())
+        self.assertFalse((r/"report/rarefaction.pdf").exists())
+        self.assertTrue((r/"COMPLETED").exists())
+
+    def test_rarefaction_three_cutoffs_and_zero_depth(self):
+        tables = self.root / "fixture_tables"
+        tables.mkdir()
+        out = self.root / "fixture_report"
+        out.mkdir()
+        (tables/"relative_abundance.tsv").write_text(
+            "tax_id\tA\tB\tC\tD\tE\tblank\n"
+            "1\t0\t0.5\t0.5\t0.5\t0.5\t1\n"
+            "2\t0\t0.5\t0.5\t0.5\t0.5\t0\n")
+        qc = [{"SampleID": sid, "SampleType": "biological", "classified_mapped_reads": n}
+              for sid, n in zip("ABCDE", [0, 10, 20, 30, 40])]
+        qc += [{"SampleID": "blank", "SampleType": "negative_control", "classified_mapped_reads": 1000}]
+        cuts = rarefaction(qc, tables, out)
+        self.assertEqual([r["depth_reads"] for r in cuts], [18,25,33])
+        self.assertEqual([r["n_included"] for r in cuts], [3,2,1])
+        self.assertEqual([r["n_excluded"] for r in cuts], [2,3,4])
+        self.assertTrue((out/"rarefaction.pdf").is_file())
+        cuts = rarefaction([qc[0]], tables, out)
+        self.assertEqual([r["depth_reads"] for r in cuts], [None]*3)
+        self.assertEqual([r["n_excluded"] for r in cuts], [1]*3)
+        self.assertEqual(tsv(out/"rarefaction_curves.tsv"), [])
+
+    def test_rarefaction_math(self):
+        self.assertAlmostEqual(expected_richness({1: 1, 2: 1}, 3, 1), 1)
+        self.assertAlmostEqual(expected_richness({1: 1, 2: 1}, 3, 2), 5/3)
+        self.assertEqual(expected_richness({1: 1, 2: 1}, 3, 3), 2)
+        self.assertEqual(expected_richness({}, 0, 0), 0)
+        self.assertAlmostEqual(quantile([1, 3, 5, 7], .25), 2.5)
 
     def test_qc_only_dry_run(self):
         dry = self.launch("16S", "--qc-only", "--dry-run")
