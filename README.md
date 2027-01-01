@@ -6,7 +6,7 @@ This repository implements the computational workflow described by Dias et al. (
 
 > **Published protocol:** [Bio-protocol 16(2), e5577](https://doi.org/10.21769/BioProtoc.5577) · [Archived pipeline v1.0.2](https://doi.org/10.5281/zenodo.17764933)
 >
-> This configuration-driven revision is a **development candidate**; the archived publication release remains unchanged. The 16S workflow follows the published stages, with explicitly documented corrections in sample matching and count reconstruction. Both 16S and ITS use the same automated NanoTools → optional Kraken2 → Emu workflow, with marker-specific reference databases and length filters. ITS profiling is an extension not validated in the publication.
+> **Version 2.0.0** is the configuration-driven release. The archived publication release remains unchanged. The 16S workflow follows the published stages, with documented corrections in sample matching and count reconstruction. Both 16S and ITS use the same automated NanoTools → optional Kraken2 → Emu workflow, with marker-specific databases and length filters. Both markers have been tested end to end with real ONT data on a SLURM HPC cluster. ITS is an extension of the original 16S protocol, and operational testing does not establish taxonomic accuracy.
 
 ## Workflow
 
@@ -33,10 +33,10 @@ flowchart TD
 
 ### 1. Clone and create the working files
 
-For the development pilot, clone the refactor branch explicitly so that you receive the code described on this page (the original `main` branch is preserved until the pilot is validated). On your HPC login node:
+Clone the repository on your HPC login node. For reproducible analyses, use a specific release (for example, add `--branch v2.0.0` to `git clone`) and retain the recorded workflow revision.
 
 ```bash
-git clone --branch refactor/config-driven-workflow https://github.com/henrimdias/emu-microbiome-HPC.git
+git clone https://github.com/henrimdias/emu-microbiome-HPC.git
 cd emu-microbiome-HPC
 
 cp config.example.json config.json
@@ -56,7 +56,7 @@ conda env create -f emu_pipeline/yml_files/preemu_env.yml
 conda env create -f emu_pipeline/yml_files/emu_env.yml
 ```
 
-The primary tool versions in the YAMLs are NanoPlot 1.44.1, NanoFilt 2.8.0, NanoStat 1.6.0 and Emu 3.5.1. Kraken2 and remaining dependency versions are recorded by the jobs; the YAML files are not platform-specific lockfiles. If you already have these environments, edit their names in the config instead of recreating them. Use strict channel priority if recommended by your site. For a production release, export tested environments (e.g., `conda list --explicit`) on your HPC after a successful run.
+The primary tool versions in the YAMLs are NanoPlot 1.44.1, NanoFilt 2.8.0, NanoStat 1.6.0 and Emu 3.5.1. Kraken2 and remaining dependency versions are recorded by the jobs; the YAML files are not platform-specific lockfiles. If you already have these environments, edit their names in the config instead of recreating them. Use strict channel priority if recommended by your site. For reproducibility, export tested environments (e.g., `conda list --explicit`) on your HPC after a successful run.
 
 ### 3. Edit one configuration file
 
@@ -294,6 +294,8 @@ This writes `tables/faprotax_relative_abundance.tsv`, excluding controls by defa
 
 ## Validation and reproducibility
 
+Version 2.0.0 was operationally tested with 40 16S and 40 ITS libraries (39 biological samples and one negative control per marker) on a real SLURM cluster. Both workflows produced final QC, taxonomic abundance and run-report outputs; the per-sample stage counts and report totals reconciled. Kraken2 organelle depletion was enabled for 16S and bypassed for ITS. Tool and database versions were recorded. This demonstrates successful execution and internal read-count consistency, not biological accuracy or reproducibility across all HPC installations. See the [validation and migration guide](emu_pipeline/docs/VALIDATION.md) and [release history](CHANGELOG.md).
+
 Run the included **synthetic** tests locally:
 
 ```bash
@@ -301,7 +303,7 @@ python3 -m pip install pandas matplotlib
 python3 -m unittest discover -s emu_pipeline/tests -v
 ```
 
-Tests exercise metadata validation, dry-run scheduling, clusters with and without a default partition, Q ≥ 12 forwarding, full 16S and ITS workflows with Kraken2 enabled or bypassed, marker-specific database selection, empty controls, unmapped reads, and exact integer rounding using mock executables. They do not replace validation with real ONT data, Conda environments, databases and SLURM. See the [validation checklist and migration guide](emu_pipeline/docs/VALIDATION.md) before deploying this revision.
+Tests exercise metadata validation, dry-run scheduling, clusters with and without a default partition, Q ≥ 12 forwarding, full 16S and ITS workflows with Kraken2 enabled or bypassed, marker-specific database selection, empty controls, unmapped reads, and exact integer rounding using mock executables. These tests complement the real-data execution test but do not establish taxonomic accuracy; validate each dataset and selected reference database using appropriate controls.
 
 The [original protocol diagram](Figure_1_workflow.png) is retained for reference. For exact reproduction of the publication, use the archived release v1.0.2. The original manual HPC scripts are also retained under [legacy/](emu_pipeline/legacy/README.md) for reference; do not mix their results with a new run.
 
@@ -309,4 +311,4 @@ The [original protocol diagram](Figure_1_workflow.png) is retained for reference
 
 Dias, H. M., Jain, R., Santos, V. A., Gonzalez-Hernandez, J. L., Solanki, S., Menendez, H. M., III, & Graham, C. (2026). Reproducible Emu-Based Workflow for High-Fidelity Soil and Plant Microbiome Profiling on HPC Clusters. *Bio-protocol*, 16(2), e5577. https://doi.org/10.21769/BioProtoc.5577
 
-Please additionally cite NanoPlot/NanoFilt, Kraken2, Emu, relevant databases, and optional downstream methods, according to their respective documentation.
+For v2.0.0, cite the exact software version/revision in addition to the original protocol. Please additionally cite NanoPlot/NanoFilt, Kraken2, Emu, relevant databases, and optional downstream methods, according to their respective documentation.

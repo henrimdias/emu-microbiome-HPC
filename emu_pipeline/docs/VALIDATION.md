@@ -21,7 +21,7 @@
 
 ## Migrating existing data
 
-1. Keep the original repository and its existing results intact. Create a separate branch or checkout for the revision.
+1. Keep the archived v1.0.2 release and its existing results intact. Use a separate checkout of v2.0.0 for migration.
 2. Copy `config.example.json` to `config.json`. Set `project_root` to the preferred persistent or scratch directory. Existing `raw_data/`, `emu_db/` and `kraken2_db/db/` may be reused by setting their paths explicitly.
 3. Build a fresh metadata TSV for the real files, with exactly one sample/marker per row. Retain original barcode/sequence-run information as metadata fields.
 4. Set site-specific Slurm and Conda settings before any job submission, including database construction. Use `sinfo -s` to check for a default partition and configure `slurm.partition` if necessary. Confirm DB version and composition. Do not rebuild an existing shared database inadvertently.
@@ -65,4 +65,13 @@ No automatic retry/resume is implemented in this revision. Jobs submitted before
 
 Local development testing uses small synthetic FASTQ files, an emulated scheduler, and purpose-built program doubles that generate expected reports, logs and abundance tables. It validates file/path handling, logical orchestration, control samples, output schemas, and count conservation independently of real software. It does **not** validate real taxonomic assignments, actual Conda environment resolution, full-scale database builds, or HPC scheduler behavior. The original R and FAPROTAX ecological analyses remain optional and require independent testing and methodological review.
 
-Before tagging a new official release, complete a genuine 16S pilot on the target HPC, record tool/DB versions, compare with the archived workflow, and validate any ITS-specific extension separately.
+### Real-data operational validation (v2.0.0)
+
+On 2027-01-01, the configuration-driven workflow was tested end to end on a SLURM HPC cluster using 40 16S libraries and 40 ITS libraries (39 biological samples and one negative control per marker). The tested code revision was `e8a3d0fbd849912ff2c463ffb4c861e10d72e37d`; subsequent release preparation changes only documentation and citation metadata.
+
+- 16S: NanoFilt Q ≥ 12 and 1,000–1,850 bp; Kraken2 enabled at confidence 0.60; Emu with a SILVA SSU v138.2 prebuilt database.
+- ITS: NanoFilt Q ≥ 12 and 500–1,500 bp; Kraken2 bypassed; Emu with a custom UNITE Fungi v10.2 dynamic developer reference (2026-11-20).
+- Recorded versions: NanoPlot 1.44.1, NanoFilt 2.8.0, Kraken2 2.17.1 (16S), Emu 3.5.1 and Minimap2 2.28-r1209.
+- All 80 libraries recorded successful Emu status. Per-sample QC and final report counts reconciled, including unmapped, unclassified mapped and classified reads; the Kraken2-disabled metrics were not treated as zero. Both final reports included software/database provenance and three depth-sensitivity scenarios. The 13 synthetic tests also passed in GitHub Actions.
+
+This is operational validation of the automated stages and report consistency. Taxonomic accuracy, mock-community performance, a controlled comparison with the original workflow, portability to other cluster installations, and independent benchmarking of the optional ecological analyses remain separate validation objectives. The test dataset, local configurations and sample-level results are not included in this repository. Users should follow the scientific checks above for their own data.
