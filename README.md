@@ -58,26 +58,7 @@ conda env create -f emu_pipeline/yml_files/emu_env.yml
 
 The primary tool versions in the YAMLs are NanoPlot 1.44.1, NanoFilt 2.8.0, NanoStat 1.6.0 and Emu 3.5.1. Kraken2 and remaining dependency versions are recorded by the jobs; the YAML files are not platform-specific lockfiles. If you already have these environments, edit their names in the config instead of recreating them. Use strict channel priority if recommended by your site. For a production release, export tested environments (e.g., `conda list --explicit`) on your HPC after a successful run.
 
-### 3. Prepare reference databases (once)
-
-**Kraken2:** The database must contain only the organelle reference sequences you intend to remove. **Do not use a standard microbial Kraken2 database** here: the workflow removes every read Kraken2 classifies. Point `kraken_db` to an existing, appropriate database containing `hash.k2d`, `opts.k2d`, and `taxo.k2d`. If building from the published RefSeq source archives, configure the destination and source URLs, then run:
-
-```bash
-python3 run_pipeline.py --marker 16S --build-kraken
-```
-
-This submits a separate database build job; wait for it to complete successfully before analysis. It downloads the specified plastid and mitochondrion archives, downloads NCBI taxonomy, adds both libraries, builds the database, and writes reference hashes and build information. Network access on compute nodes is required. On clusters that prohibit downloads on compute nodes, prepare the database through the site-approved procedure or reuse a verified shared database. The provided RefSeq archive URLs match the original scripts; verify their contents and organism scope before claiming a Viridiplantae-only database. The builder refuses to overwrite a nonempty database.
-
-**Emu:** Prepare a compatible, versioned 16S database for the 16S profile and an Emu-formatted fungal ITS database for the ITS profile. Download available reference databases from the [official OSF repository](https://osf.io/56uf7/) or prepare a custom database using [Emu's instructions](https://github.com/treangenlab/emu/tree/v3.5.1). Each configured `emu_db` directory must directly contain:
-
-```text
-species_taxid.fasta
-taxonomy.tsv
-```
-
-Record the exact database release/source in `emu_db_id` and `kraken_db_id`. Database paths may point to external shared storage. Do not mix a fungal ITS database with 16S samples.
-
-### 4. Edit one configuration file
+### 3. Edit one configuration file
 
 Edit **`config.json`**; do not edit individual SLURM or Python scripts. Project paths are relative to `project_root`, or can be absolute. The default `project_root: "."` resolves to the directory containing the config file, so cloning into a different directory does not require path changes. For an external data workspace, set `project_root` to its absolute path once. The software code is located relative to the launcher regardless of the data location.
 
@@ -89,7 +70,15 @@ Edit **`config.json`**; do not edit individual SLURM or Python scripts. Project 
 | `markers.16S` / `markers.ITS` | Filter thresholds, enabled stages, database paths and provenance, Emu version and count denominator |
 | `kraken_build` | Reference archives and taxonomy download option; used only for the one-time DB build |
 
-Blank SLURM account, partition, QoS and email fields use the cluster defaults or omit email. Set them according to your cluster configuration. Resources in the example are starting estimates, not guaranteed requirements.
+**Configure SLURM before submitting any job, including a database build.** On the HPC login node, list the available partitions:
+
+```bash
+sinfo -s
+```
+
+A partition name ending in `*` indicates a cluster default. If there is no default, set `slurm.partition` in `config.json` to a partition that your account can use (for example, `compute` **only if that partition exists on your cluster**). Set `slurm.account` and `slurm.qos` when required by your site. Blank values omit the corresponding submission flags; they work only when the scheduler or submission environment provides suitable defaults. A blank email omits mail notifications.
+
+When `sinfo` is available and reports no default partition, the launcher stops before creating a run or calling `sbatch`, unless a partition is explicitly configured or supplied via `SBATCH_PARTITION`. If `sinfo` cannot be queried, the scheduler remains the final authority. Resources in the example are starting estimates; check the selected partition's memory, CPU and wall-time limits.
 
 #### Marker-specific settings
 
@@ -108,6 +97,28 @@ Both markers use Q ≥ 12 by default. This is a stricter QC setting than the Q �
 **Organelle removal is optional.** For 16S datasets with possible plant organelle contamination, retain `markers.16S.kraken_enabled: true`; if depletion is unnecessary, set it to `false`. ITS bypasses Kraken2 by default; enable it only if justified by the sample type and reference database. Whenever Kraken2 is enabled, the default confidence is 0.60. When bypassed, the complete NanoFilt-filtered read set is passed to Emu, Kraken2 outputs are not created, and its QC fields remain blank (not zero contamination).
 
 `keep_read_assignments` is enabled by default. Read-level distribution files can be large; disable only if you do not need them.
+
+### 4. Prepare reference databases (once)
+
+**Kraken2:** The database must contain only the organelle reference sequences you intend to remove. **Do not use a standard microbial Kraken2 database** here: the workflow removes every read Kraken2 classifies. Point `kraken_db` to an existing, appropriate database containing `hash.k2d`, `opts.k2d`, and `taxo.k2d`. If building from the published RefSeq source archives, configure the destination and source URLs, then validate the submission plan and submit:
+
+```bash
+python3 run_pipeline.py --marker 16S --build-kraken --dry-run
+python3 run_pipeline.py --marker 16S --build-kraken
+```
+
+A database-only run reports `Samples: 0` because it does not require a sample sheet or read files. If an appropriate Kraken2 DB already exists, reuse it instead of building again; if Kraken2 is disabled, skip this step.
+
+This submits a separate database build job; wait for it to complete successfully before analysis. It downloads the specified plastid and mitochondrion archives, downloads NCBI taxonomy, adds both libraries, builds the database, and writes reference hashes and build information. Network access on compute nodes is required. On clusters that prohibit downloads on compute nodes, prepare the database through the site-approved procedure or reuse a verified shared database. The provided RefSeq archive URLs match the original scripts; verify their contents and organism scope before claiming a Viridiplantae-only database. The builder refuses to overwrite a nonempty database.
+
+**Emu:** Prepare a compatible, versioned 16S database for the 16S profile and an Emu-formatted fungal ITS database for the ITS profile. Download available reference databases from the [official OSF repository](https://osf.io/56uf7/) or prepare a custom database using [Emu's instructions](https://github.com/treangenlab/emu/tree/v3.5.1). Each configured `emu_db` directory must directly contain:
+
+```text
+species_taxid.fasta
+taxonomy.tsv
+```
+
+Record the exact database release/source in `emu_db_id` and `kraken_db_id`. Database paths may point to external shared storage. Do not mix a fungal ITS database with 16S samples.
 
 ### 5. Prepare the sample sheet
 
@@ -258,7 +269,7 @@ python3 -m pip install pandas matplotlib
 python3 -m unittest discover -s emu_pipeline/tests -v
 ```
 
-Tests exercise metadata validation, dry-run scheduling, Q ≥ 12 forwarding, full 16S and ITS workflows with Kraken2 enabled or bypassed, marker-specific database selection, empty controls, unmapped reads, and exact integer rounding using mock executables. They do not replace validation with real ONT data, Conda environments, databases and SLURM. See the [validation checklist and migration guide](emu_pipeline/docs/VALIDATION.md) before deploying this revision.
+Tests exercise metadata validation, dry-run scheduling, clusters with and without a default partition, Q ≥ 12 forwarding, full 16S and ITS workflows with Kraken2 enabled or bypassed, marker-specific database selection, empty controls, unmapped reads, and exact integer rounding using mock executables. They do not replace validation with real ONT data, Conda environments, databases and SLURM. See the [validation checklist and migration guide](emu_pipeline/docs/VALIDATION.md) before deploying this revision.
 
 The [original protocol diagram](Figure_1_workflow.png) is retained for reference. For exact reproduction of the publication, use the archived release v1.0.2. The original manual HPC scripts are also retained under [legacy/](emu_pipeline/legacy/README.md) for reference; do not mix their results with a new run.
 

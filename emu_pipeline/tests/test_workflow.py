@@ -64,7 +64,11 @@ class WorkflowTest(unittest.TestCase):
         sbatch = b / "sbatch"
         sbatch.write_text("#!/bin/sh\necho 12345\n")
         sbatch.chmod(0o755)
+        self.sinfo = b / "sinfo"
+        self.sinfo.write_text("#!/bin/sh\necho 'compute*'\n")
+        self.sinfo.chmod(0o755)
         self.env = {**os.environ, "PATH": str(b)+os.pathsep+os.environ["PATH"]}
+        self.env.pop("SBATCH_PARTITION", None)
 
     def launch(self, marker, *args, ok=True):
         return subprocess.run([sys.executable, str(ROOT / "run_pipeline.py"), "--config", str(self.config),
@@ -148,6 +152,37 @@ class WorkflowTest(unittest.TestCase):
         dry = self.launch("16S", "--qc-only", "--dry-run")
         self.assertNotIn("--job-name=emu_emu ", dry.stdout)
         self.assertIn("--job-name=emu_kraken ", dry.stdout)
+
+    def test_build_kraken_requires_partition_without_default(self):
+        import shutil
+        shutil.rmtree(self.root / "databases/kraken_organelle")
+        self.sinfo.write_text("#!/bin/sh\necho compute\n")
+        for flags in [("--build-kraken", "--dry-run"), ("--build-kraken",)]:
+            result = self.launch("16S", *flags, ok=False)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("set slurm.partition", result.stderr)
+            self.assertFalse((self.root / "runs").exists())
+
+    def test_build_kraken_with_explicit_partition(self):
+        import shutil
+        shutil.rmtree(self.root / "databases/kraken_organelle")
+        self.sinfo.write_text("#!/bin/sh\necho compute\n")
+        self.cfg["slurm"]["partition"] = "compute"
+        self.config.write_text(json.dumps(self.cfg))
+        dry = self.launch("16S", "--build-kraken", "--dry-run")
+        self.assertIn("Samples: 0", dry.stdout)
+        self.assertIn("--partition=compute", dry.stdout)
+        self.assertFalse((self.root / "runs").exists())
+        self.launch("16S", "--build-kraken")
+        jobs = json.loads((self.root / "runs/16S/test/jobs.json").read_text())
+        self.assertEqual(jobs, {"db_build": "12345"})
+
+    def test_build_kraken_with_default_partition(self):
+        import shutil
+        shutil.rmtree(self.root / "databases/kraken_organelle")
+        dry = self.launch("16S", "--build-kraken", "--dry-run")
+        self.assertIn("Samples: 0", dry.stdout)
+        self.assertNotIn("--partition=", dry.stdout)
 
     def test_duplicate_metadata(self):
         with self.metadata.open("a") as f:

@@ -24,7 +24,7 @@
 1. Keep the original repository and its existing results intact. Create a separate branch or checkout for the revision.
 2. Copy `config.example.json` to `config.json`. Set `project_root` to the preferred persistent or scratch directory. Existing `raw_data/`, `emu_db/` and `kraken2_db/db/` may be reused by setting their paths explicitly.
 3. Build a fresh metadata TSV for the real files, with exactly one sample/marker per row. Retain original barcode/sequence-run information as metadata fields.
-4. Set site-specific Slurm and Conda settings. Confirm DB version and composition. Do not rebuild an existing shared database inadvertently.
+4. Set site-specific Slurm and Conda settings before any job submission, including database construction. Use `sinfo -s` to check for a default partition and configure `slurm.partition` if necessary. Confirm DB version and composition. Do not rebuild an existing shared database inadvertently.
 5. Run the dry-run. The displayed plan shows the exact array and dependency configuration.
 6. Perform a pilot with representative biological samples, a positive control and negative controls. Use the Q/length, database, and confidence values from the original validated analysis.
 7. Compare the new stage counts and taxonomic composition to the original results, checking differences in Q threshold, raw QC reporting, Kraken confidence, and count denominator explicitly. For a strict mapped-denominator comparison, set `count_denominator` to `mapped`.
@@ -46,6 +46,7 @@
 | Symptom | What to do |
 |---|---|
 | `sbatch not found` | Run on a SLURM login node; this is not a workstation scheduler. |
+| `No partition specified or system default partition` or `No default SLURM partition detected` | Run `sinfo -s` on the login node, then set `slurm.partition` in `config.json` to an available partition. Check account, QoS and stage resource limits. Retry with a new run ID if the earlier submission created a directory. |
 | Conda executable missing | Load the site's Conda module and supply its executable path in config. Ensure shared compute-node accessibility. |
 | Preflight reports missing FASTQ or DB | Fix metadata paths (relative to `raw_data`) or configure existing DB folders. The DB folder must directly contain its required files. |
 | Invalid array or dependency | Check `jobs.json`, Slurm policies and per-user job limits. Reduce `max_parallel` or adjust account/partition/QoS if needed. |

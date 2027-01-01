@@ -3,6 +3,7 @@
 import argparse
 import datetime as dt
 import json
+import os
 import shlex
 import shutil
 import subprocess
@@ -37,6 +38,30 @@ def sbatch_command(c, stage, run, manifest, n=None, dependency=None):
     cmd.extend([str(SCRIPTS / "slurm_worker.sh"), sys.executable,
                 str(SCRIPTS / "worker.py"), str(manifest), stage])
     return cmd
+
+
+def check_slurm_partition(c):
+    """Catch the common missing-partition error without submitting a job."""
+    if c["slurm"]["partition"] or os.environ.get("SBATCH_PARTITION"):
+        return
+    sinfo = shutil.which("sinfo")
+    if not sinfo:
+        return  # Offline dry runs and installations without sinfo.
+    try:
+        result = subprocess.run([sinfo, "--noheader", "--format=%P"],
+                                capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        print("WARNING: Could not query SLURM partitions; confirm slurm.partition.",
+              file=sys.stderr)
+        return
+    if result.returncode != 0:
+        print("WARNING: Could not query SLURM partitions; confirm slurm.partition.",
+              file=sys.stderr)
+        return
+    if not any(name.endswith("*") for name in result.stdout.split()):
+        raise ValueError("No default SLURM partition detected. Run 'sinfo -s' and "
+                         "set slurm.partition in your configuration file to a partition "
+                         "available to your account before submitting jobs.")
 
 
 def submit(cmd):
@@ -77,6 +102,7 @@ def main():
         raise ValueError("Conda not found; load it or set conda.executable")
     if not args.dry_run and not shutil.which("sbatch"):
         raise ValueError("sbatch not found; run on the HPC login node")
+    check_slurm_partition(c)
     if args.build_kraken:
         if not p["kraken_enabled"]:
             raise ValueError("Kraken2 disabled for this marker")
