@@ -2,16 +2,11 @@ name: nanotools_env
 channels:
   - conda-forge
   - bioconda
-  - https://repo.anaconda.com/pkgs/main
-  - https://repo.anaconda.com/pkgs/r
-  - defaults
+  - nodefaults
 dependencies:
   - python=3.8
-  - nanocomp
-  - nanofilt
-  - nanoplot
-  - porechop
-  - nanolyse
-  - nanostat
+  - nanoplot=1.44.1
+  - nanofilt=2.8.0
+  - nanostat=1.6.0
   - matplotlib
   - pandas

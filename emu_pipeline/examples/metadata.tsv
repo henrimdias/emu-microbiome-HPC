@@ -1,0 +1,6 @@
+SampleID	FASTQ	Marker	SampleType	Group	Block	Treatment
+Soil_A01	run1/barcode01.fastq.gz	16S	biological	Control	1	Control
+Soil_B01	run1/barcode02.fastq.gz	16S	biological	Drought	1	Drought
+PCR_blank	run1/barcode03.fastq.gz	16S	negative_control	Control_blank	NA	NA
+Mock	run1/barcode04.fastq.gz	16S	positive_control	Mock	NA	NA
+Soil_A01	its_run/barcode01.fastq.gz	ITS	biological	Control	1	Control

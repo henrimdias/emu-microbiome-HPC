@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+/config.json
+/metadata.tsv
+/data/
+/databases/
+/runs/
+# Legacy generated directories
+/emu_pipeline/raw_data/
+/emu_pipeline/filtered_data/
+/emu_pipeline/nanoplot_reports/
+/emu_pipeline/nanofilt_reports/
+/emu_pipeline/nanoplot_after_nanofilt_data/
+/emu_pipeline/qc_summary_reports/
+/emu_pipeline/kraken2_db/
+/emu_pipeline/no_organelle_filtered_data/
+/emu_pipeline/emu_db/
+/emu_pipeline/emu_results/
+/emu_pipeline/downstream_analysis/
